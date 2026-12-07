@@ -6,7 +6,8 @@ from typing import Dict, List
 import cv2
 from PySide6.QtCore import QThread, Signal
 
-from app.categories import CATEGORIES, CATEGORY_COLORS, map_class_to_category
+import math
+from app.categories import CATEGORIES, CATEGORY_COLORS, DIRECTION_VECTORS, map_class_to_category
 from app.video_canvas import CountingZone
 
 
@@ -61,7 +62,7 @@ class TrafficWorker(QThread):
         self._paused = False
 
     def _direction_matches(self, track_id: int, direction: str) -> bool:
-        if direction == "all":
+        if direction == "all" or direction not in DIRECTION_VECTORS:
             return True
         hist = self.track_history[track_id]
         if len(hist) < 2:
@@ -70,21 +71,27 @@ class TrafficWorker(QThread):
         x1, y1 = hist[-1]
         dx = x1 - x0
         dy = y1 - y0
-        if abs(dx) < 0.005 and abs(dy) < 0.005:
+        mag = math.hypot(dx, dy)
+        if mag < 0.005:
             return False
-        if direction == "up":
-            return dy < -0.005 and abs(dy) >= abs(dx) * 0.5
-        if direction == "down":
-            return dy > 0.005 and abs(dy) >= abs(dx) * 0.5
-        if direction == "right":
-            return dx > 0.005 and abs(dx) >= abs(dy) * 0.5
-        if direction == "left":
-            return dx < -0.005 and abs(dx) >= abs(dy) * 0.5
-        return True
+        tx, ty = DIRECTION_VECTORS[direction]
+        cos_sim = (dx * tx + dy * ty) / mag
+        return cos_sim >= 0.70
 
     def run(self):
         try:
             self.status_changed.emit("Memuat model AI...")
+            if getattr(sys, "frozen", False):
+                local_dir = os.path.join(
+                    os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                    "AITrafficCounter",
+                    "weights",
+                )
+                os.makedirs(local_dir, exist_ok=True)
+                os.chdir(local_dir)
+
+            import torch  # noqa: F401
+            import torchvision  # noqa: F401
             from ultralytics import YOLO
 
             model_path = resolve_model_path(self.model_name)

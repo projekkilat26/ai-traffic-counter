@@ -36,11 +36,28 @@ COCO_TO_CATEGORY = {
 
 DIRECTION_OPTIONS = [
     ("all", "Semua Arah (<->)"),
-    ("up", "Ke Atas / Masuk (Naik)"),
-    ("down", "Ke Bawah / Keluar (Turun)"),
-    ("right", "Ke Kanan (->)"),
-    ("left", "Ke Kiri (<-)"),
+    ("up", "Ke Atas (↑)"),
+    ("up_right", "Diagonal Kanan Atas (↗)"),
+    ("right", "Ke Kanan (→)"),
+    ("down_right", "Diagonal Kanan Bawah (↘)"),
+    ("down", "Ke Bawah (↓)"),
+    ("down_left", "Diagonal Kiri Bawah (↙)"),
+    ("left", "Ke Kiri (←)"),
+    ("up_left", "Diagonal Kiri Atas (↖)"),
 ]
+
+import math
+_SQRT2_INV = 1.0 / math.sqrt(2.0)
+DIRECTION_VECTORS = {
+    "up": (0.0, -1.0),
+    "up_right": (_SQRT2_INV, -_SQRT2_INV),
+    "right": (1.0, 0.0),
+    "down_right": (_SQRT2_INV, _SQRT2_INV),
+    "down": (0.0, 1.0),
+    "down_left": (-_SQRT2_INV, _SQRT2_INV),
+    "left": (-1.0, 0.0),
+    "up_left": (-_SQRT2_INV, -_SQRT2_INV),
+}
 
 
 def map_class_to_category(class_name: str, bbox_w: float = 0, bbox_h: float = 0, use_pickup_heuristic: bool = False) -> str:

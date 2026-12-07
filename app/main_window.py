@@ -174,14 +174,20 @@ class MainWindow(QMainWindow):
         self.btn_draw_zone.clicked.connect(self._enable_draw_zone)
         zone_btn_row.addWidget(self.btn_draw_zone)
 
+        self.btn_edit_zone = QPushButton("Ubah Arah")
+        self.btn_edit_zone.setObjectName("secondaryBtn")
+        self.btn_edit_zone.clicked.connect(self._change_selected_zone_direction)
+        zone_btn_row.addWidget(self.btn_edit_zone)
+
         self.btn_del_zone = QPushButton("Hapus Zona")
-        self.btn_del_zone.setObjectName("secondaryBtn")
+        self.btn_del_zone.setObjectName("dangerBtn")
         self.btn_del_zone.clicked.connect(self._delete_selected_zone)
         zone_btn_row.addWidget(self.btn_del_zone)
         zg_layout.addLayout(zone_btn_row)
 
         self.list_zones = QListWidget()
         self.list_zones.setMaximumHeight(110)
+        self.list_zones.currentRowChanged.connect(self._on_zone_selected)
         zg_layout.addWidget(self.list_zones)
         right_panel.addWidget(zone_group)
 
@@ -281,6 +287,30 @@ class MainWindow(QMainWindow):
         dir_label = dict(DIRECTION_OPTIONS).get(zone.direction, zone.direction)
         self.list_zones.addItem(f"{zone.name} - {dir_label}")
         self.lbl_status.setText(f"{zone.name} ditambahkan.")
+
+    def _on_zone_selected(self, row: int):
+        if 0 <= row < len(self.canvas.zones):
+            zone = self.canvas.zones[row]
+            idx = self.combo_direction.findData(zone.direction)
+            if idx >= 0:
+                self.combo_direction.setCurrentIndex(idx)
+
+    def _change_selected_zone_direction(self):
+        row = self.list_zones.currentRow()
+        if row < 0 or row >= len(self.canvas.zones):
+            QMessageBox.information(
+                self,
+                "Pilih Zona",
+                "Klik salah satu zona pada daftar di bawah terlebih dahulu, pilih arah baru di dropdown, lalu klik Ubah Arah.",
+            )
+            return
+        new_dir = self.combo_direction.currentData()
+        zone = self.canvas.zones[row]
+        zone.direction = new_dir
+        dir_label = dict(DIRECTION_OPTIONS).get(new_dir, new_dir)
+        self.list_zones.item(row).setText(f"{zone.name} - {dir_label}")
+        self.canvas.update()
+        self.lbl_status.setText(f"Arah {zone.name} diubah ke {dir_label}.")
 
     def _delete_selected_zone(self):
         row = self.list_zones.currentRow()

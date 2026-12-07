@@ -1,4 +1,6 @@
+import math
 from dataclasses import dataclass
+from app.categories import DIRECTION_VECTORS
 from typing import List, Optional
 from PySide6.QtCore import Qt, QRect, QPoint, Signal
 from PySide6.QtGui import QPainter, QPen, QColor, QPixmap, QImage, QFont, QPolygon
@@ -108,40 +110,35 @@ class VideoCanvas(QWidget):
     def _draw_direction_arrow(self, painter: QPainter, rect: QRect, direction: str):
         cx = rect.center().x()
         cy = rect.center().y()
-        size = max(12, min(rect.width(), rect.height()) // 4)
+        size = max(14, min(rect.width(), rect.height()) // 4)
         pen = QPen(QColor(250, 204, 21), 3)
         painter.setPen(pen)
         painter.setBrush(QColor(250, 204, 21))
 
-        if direction == "all":
+        if direction == "all" or direction not in DIRECTION_VECTORS:
             painter.drawLine(cx - size, cy, cx + size, cy)
             painter.drawLine(cx, cy - size, cx, cy + size)
             return
 
-        dx, dy = 0, 0
-        if direction == "up":
-            dy = -size
-        elif direction == "down":
-            dy = size
-        elif direction == "right":
-            dx = size
-        elif direction == "left":
-            dx = -size
-
-        p_start = QPoint(cx - dx, cy - dy)
-        p_end = QPoint(cx + dx, cy + dy)
+        ux, uy = DIRECTION_VECTORS[direction]
+        dx = ux * size
+        dy = uy * size
+        p_start = QPoint(int(cx - dx), int(cy - dy))
+        p_end = QPoint(int(cx + dx), int(cy + dy))
         painter.drawLine(p_start, p_end)
 
-        head = 7
-        if direction == "up":
-            poly = QPolygon([p_end, QPoint(p_end.x() - head, p_end.y() + head), QPoint(p_end.x() + head, p_end.y() + head)])
-        elif direction == "down":
-            poly = QPolygon([p_end, QPoint(p_end.x() - head, p_end.y() - head), QPoint(p_end.x() + head, p_end.y() - head)])
-        elif direction == "right":
-            poly = QPolygon([p_end, QPoint(p_end.x() - head, p_end.y() - head), QPoint(p_end.x() - head, p_end.y() + head)])
-        else:
-            poly = QPolygon([p_end, QPoint(p_end.x() + head, p_end.y() - head), QPoint(p_end.x() + head, p_end.y() + head)])
-        painter.drawPolygon(poly)
+        angle = math.atan2(dy, dx)
+        head = 10
+        spread = math.pi / 6.0
+        p1 = QPoint(
+            int(p_end.x() - head * math.cos(angle - spread)),
+            int(p_end.y() - head * math.sin(angle - spread)),
+        )
+        p2 = QPoint(
+            int(p_end.x() - head * math.cos(angle + spread)),
+            int(p_end.y() - head * math.sin(angle + spread)),
+        )
+        painter.drawPolygon(QPolygon([p_end, p1, p2]))
 
     def paintEvent(self, event):
         painter = QPainter(self)
