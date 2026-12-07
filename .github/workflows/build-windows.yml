@@ -1,0 +1,48 @@
+name: Build Windows Installer (.exe)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies (CPU PyTorch + App)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pyinstaller
+
+      - name: Download default YOLOv8n model
+        run: |
+          python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+
+      - name: Build app with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onedir --windowed --name "AITrafficCounter" --collect-all ultralytics --add-data "yolov8n.pt;." main.py
+
+      - name: Build Windows Installer (.exe) with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-Not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          & $iscc installer.iss
+
+      - name: Upload Installer (.exe) Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AITrafficCounter_Windows_Installer
+          path: dist/AITrafficCounter_Setup.exe
