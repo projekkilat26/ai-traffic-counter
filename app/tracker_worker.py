@@ -31,7 +31,7 @@ def format_duration(seconds: float) -> str:
 
 class TrafficWorker(QThread):
     frame_ready = Signal(object, int, int)
-    counts_updated = Signal(dict, list)
+    counts_updated = Signal(object, object)
     status_changed = Signal(str)
     finished_video = Signal(float, float)  # processed_video_sec, elapsed_real_sec
     error_occurred = Signal(str)

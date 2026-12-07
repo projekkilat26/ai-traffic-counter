@@ -59,7 +59,7 @@ def export_csv(path: str, zones: list, zone_counts: Dict[int, Dict[str, int]], l
         writer.writerow(["RINGKASAN PER ZONA"])
         writer.writerow(["Zona", "Arah"] + CATEGORIES + ["Total"])
         for z in zones:
-            cmap = zone_counts.get(z.id, {})
+            cmap = (zone_counts.get(z.id) or zone_counts.get(str(z.id), {}))
             vals = [cmap.get(c, 0) for c in CATEGORIES]
             writer.writerow([z.name, z.direction] + vals + [sum(vals)])
         writer.writerow([])
@@ -135,7 +135,7 @@ def export_excel(
             c0.fill = sub_fill
         row_total = 0
         for z_idx, z in enumerate(zones, start=2):
-            val = zone_counts.get(z.id, {}).get(cat, 0)
+            val = (zone_counts.get(z.id) or zone_counts.get(str(z.id), {})).get(cat, 0)
             row_total += val
             c = ws.cell(row=r, column=z_idx, value=val)
             c.alignment = Alignment(horizontal="right")
@@ -153,7 +153,7 @@ def export_excel(
     ws.cell(row=tot_r, column=1).border = border_all
     grand = 0
     for z_idx, z in enumerate(zones, start=2):
-        ztot = sum(zone_counts.get(z.id, {}).get(c, 0) for c in CATEGORIES)
+        ztot = sum((zone_counts.get(z.id) or zone_counts.get(str(z.id), {})).get(c, 0) for c in CATEGORIES)
         grand += ztot
         c = ws.cell(row=tot_r, column=z_idx, value=ztot)
         c.font = bold_font
@@ -327,7 +327,7 @@ def export_pdf(
             row = [cat]
             rsum = 0
             for z in zones:
-                val = zone_counts.get(z.id, {}).get(cat, 0)
+                val = (zone_counts.get(z.id) or zone_counts.get(str(z.id), {})).get(cat, 0)
                 rsum += val
                 row.append(str(val))
             row.append(str(rsum))
@@ -336,7 +336,7 @@ def export_pdf(
         tot_row = ["TOTAL"]
         grand = 0
         for z in zones:
-            ztot = sum(zone_counts.get(z.id, {}).get(c, 0) for c in CATEGORIES)
+            ztot = sum((zone_counts.get(z.id) or zone_counts.get(str(z.id), {})).get(c, 0) for c in CATEGORIES)
             grand += ztot
             tot_row.append(str(ztot))
         tot_row.append(str(grand))

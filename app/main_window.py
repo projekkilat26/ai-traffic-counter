@@ -510,7 +510,7 @@ class MainWindow(QMainWindow):
             self.table_counts.setItem(r_idx, 0, QTableWidgetItem(cat))
             rsum = 0
             for z_idx, z in enumerate(zones, start=1):
-                val = self.zone_counts.get(z.id, {}).get(cat, 0)
+                val = (self.zone_counts.get(z.id) or self.zone_counts.get(str(z.id), {})).get(cat, 0)
                 rsum += val
                 it = QTableWidgetItem(str(val))
                 it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -523,7 +523,7 @@ class MainWindow(QMainWindow):
         self.table_counts.setItem(tot_row, 0, QTableWidgetItem("TOTAL"))
         grand = 0
         for z_idx, z in enumerate(zones, start=1):
-            ztot = sum(self.zone_counts.get(z.id, {}).get(c, 0) for c in CATEGORIES)
+            ztot = sum((self.zone_counts.get(z.id) or self.zone_counts.get(str(z.id), {})).get(c, 0) for c in CATEGORIES)
             grand += ztot
             it = QTableWidgetItem(str(ztot))
             it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
