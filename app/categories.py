@@ -1,37 +1,35 @@
+import math
+
 CATEGORIES = [
     "Mobil",
     "Pickup",
-    "Bus",
     "Truk",
+    "Bus",
     "Motor",
     "Sepeda",
-    "Pejalan Kaki",
-    "Lain-lainnya",
+    "Orang",
 ]
 
 CATEGORY_COLORS = {
     "Mobil": (59, 130, 246),
     "Pickup": (16, 185, 129),
-    "Bus": (245, 158, 11),
     "Truk": (239, 68, 68),
+    "Bus": (245, 158, 11),
     "Motor": (168, 85, 247),
     "Sepeda": (6, 182, 212),
-    "Pejalan Kaki": (236, 72, 153),
-    "Lain-lainnya": (156, 163, 175),
+    "Orang": (236, 72, 153),
 }
 
 COCO_TO_CATEGORY = {
     "car": "Mobil",
     "pickup": "Pickup",
-    "bus": "Bus",
     "truck": "Truk",
+    "bus": "Bus",
     "motorcycle": "Motor",
     "motorbike": "Motor",
     "bicycle": "Sepeda",
-    "person": "Pejalan Kaki",
-    "pedestrian": "Pejalan Kaki",
-    "train": "Lain-lainnya",
-    "boat": "Lain-lainnya",
+    "person": "Orang",
+    "pedestrian": "Orang",
 }
 
 DIRECTION_OPTIONS = [
@@ -46,7 +44,6 @@ DIRECTION_OPTIONS = [
     ("up_left", "Diagonal Kiri Atas (↖)"),
 ]
 
-import math
 _SQRT2_INV = 1.0 / math.sqrt(2.0)
 DIRECTION_VECTORS = {
     "up": (0.0, -1.0),
@@ -60,7 +57,9 @@ DIRECTION_VECTORS = {
 }
 
 
-def map_class_to_category(class_name: str, bbox_w: float = 0, bbox_h: float = 0, use_pickup_heuristic: bool = False) -> str:
+def map_class_to_category(
+    class_name: str, bbox_w: float = 0, bbox_h: float = 0, use_pickup_heuristic: bool = False
+) -> str | None:
     name = class_name.strip().lower()
     if name in COCO_TO_CATEGORY:
         cat = COCO_TO_CATEGORY[name]
@@ -69,4 +68,4 @@ def map_class_to_category(class_name: str, bbox_w: float = 0, bbox_h: float = 0,
             if 1.1 <= aspect <= 1.9 and bbox_w * bbox_h < 45000:
                 return "Pickup"
         return cat
-    return "Lain-lainnya"
+    return None

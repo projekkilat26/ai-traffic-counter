@@ -1,12 +1,13 @@
+import math
 import os
 import sys
+import time
 from collections import defaultdict, deque
 from typing import Dict, List
 
 import cv2
 from PySide6.QtCore import QThread, Signal
 
-import math
 from app.categories import CATEGORIES, CATEGORY_COLORS, DIRECTION_VECTORS, map_class_to_category
 from app.video_canvas import CountingZone
 
@@ -21,11 +22,18 @@ def resolve_model_path(model_name: str) -> str:
     return model_name
 
 
+def format_duration(seconds: float) -> str:
+    sec = max(0, int(seconds))
+    mm, ss = divmod(sec, 60)
+    hh, mm = divmod(mm, 60)
+    return f"{hh:02d}:{mm:02d}:{ss:02d}"
+
+
 class TrafficWorker(QThread):
     frame_ready = Signal(object, int, int)
     counts_updated = Signal(dict, list)
     status_changed = Signal(str)
-    finished_video = Signal()
+    finished_video = Signal(float, float)  # processed_video_sec, elapsed_real_sec
     error_occurred = Signal(str)
 
     def __init__(
@@ -36,6 +44,7 @@ class TrafficWorker(QThread):
         conf_threshold: float = 0.35,
         frame_skip: int = 1,
         use_pickup_heuristic: bool = False,
+        start_clock_sec: int = 0,
         parent=None,
     ):
         super().__init__(parent)
@@ -45,14 +54,20 @@ class TrafficWorker(QThread):
         self.conf_threshold = conf_threshold
         self.frame_skip = max(1, frame_skip)
         self.use_pickup_heuristic = use_pickup_heuristic
+        self.start_clock_sec = start_clock_sec
 
         self._running = True
         self._paused = False
 
-        self.counts: Dict[str, int] = {cat: 0 for cat in CATEGORIES}
+        # Penghitungan terpisah untuk setiap zona: zone.id -> {cat: count}
+        self.zone_counts: Dict[int, Dict[str, int]] = {
+            z.id: {cat: 0 for cat in CATEGORIES} for z in self.zones
+        }
         self.log_events: List[dict] = []
         self.track_history = defaultdict(lambda: deque(maxlen=15))
         self.counted_ids = defaultdict(set)
+        self.last_video_sec = 0.0
+        self.elapsed_real_sec = 0.0
 
     def set_paused(self, paused: bool):
         self._paused = paused
@@ -79,6 +94,7 @@ class TrafficWorker(QThread):
         return cos_sim >= 0.70
 
     def run(self):
+        t_start = time.monotonic()
         try:
             self.status_changed.emit("Memuat model AI...")
             if getattr(sys, "frozen", False):
@@ -118,6 +134,7 @@ class TrafficWorker(QThread):
                     break
 
                 frame_idx += 1
+                self.last_video_sec = frame_idx / fps
                 if self.frame_skip > 1 and (frame_idx % self.frame_skip != 0):
                     continue
 
@@ -147,6 +164,8 @@ class TrafficWorker(QThread):
                         category = map_class_to_category(
                             raw_name, bw, bh, use_pickup_heuristic=self.use_pickup_heuristic
                         )
+                        if category is None:
+                            continue
 
                         cx = ((x1 + x2) / 2.0) / w
                         cy = ((y1 + y2) / 2.0) / h
@@ -157,18 +176,21 @@ class TrafficWorker(QThread):
                                 if zone.contains_norm(cx, cy) and track_id not in self.counted_ids[zone.id]:
                                     if self._direction_matches(track_id, zone.direction):
                                         self.counted_ids[zone.id].add(track_id)
-                                        self.counts[category] += 1
-                                        sec = frame_idx / fps
-                                        mm, ss = divmod(int(sec), 60)
-                                        hh, mm = divmod(mm, 60)
+                                        self.zone_counts[zone.id][category] += 1
+                                        clock_sec = (self.start_clock_sec + int(self.last_video_sec)) % 86400
                                         self.log_events.append({
-                                            "Waktu Video": f"{hh:02d}:{mm:02d}:{ss:02d}",
+                                            "video_sec": float(self.last_video_sec),
+                                            "Waktu Video": format_duration(self.last_video_sec),
+                                            "Jam CCTV": format_duration(clock_sec)[:5],
                                             "Zona": zone.name,
                                             "Arah Zona": zone.direction,
                                             "Kategori": category,
                                             "ID Objek": int(track_id),
                                         })
-                                        self.counts_updated.emit(dict(self.counts), list(self.log_events))
+                                        copied_counts = {
+                                            zid: dict(cmap) for zid, cmap in self.zone_counts.items()
+                                        }
+                                        self.counts_updated.emit(copied_counts, list(self.log_events))
 
                         rgb_col = CATEGORY_COLORS.get(category, (200, 200, 200))
                         bgr_col = (rgb_col[2], rgb_col[1], rgb_col[0])
@@ -188,7 +210,8 @@ class TrafficWorker(QThread):
                 self.frame_ready.emit(rgb_frame, frame_idx, total_frames)
 
             cap.release()
-            self.status_changed.emit("Analisis selesai.")
-            self.finished_video.emit()
+            self.elapsed_real_sec = time.monotonic() - t_start
+            self.status_changed.emit("Analisis selesai." if self._running else "Dihentikan (data tersimpan).")
+            self.finished_video.emit(self.last_video_sec, self.elapsed_real_sec)
         except Exception as exc:
             self.error_occurred.emit(f"Terjadi kesalahan: {exc}")

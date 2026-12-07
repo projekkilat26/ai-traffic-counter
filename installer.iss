@@ -1,7 +1,7 @@
 ; Skrip Inno Setup untuk membuat AITrafficCounter_Setup.exe
 [Setup]
 AppName=AI Traffic Counter
-AppVersion=1.0.0
+AppVersion=2.0.0
 AppPublisher=AI Traffic Counter
 DefaultDirName={autopf}\AITrafficCounter
 DefaultGroupName=AI Traffic Counter

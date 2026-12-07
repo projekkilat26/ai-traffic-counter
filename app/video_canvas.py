@@ -1,10 +1,11 @@
 import math
 from dataclasses import dataclass
-from app.categories import DIRECTION_VECTORS
 from typing import List, Optional
 from PySide6.QtCore import Qt, QRect, QPoint, Signal
 from PySide6.QtGui import QPainter, QPen, QColor, QPixmap, QImage, QFont, QPolygon
 from PySide6.QtWidgets import QWidget
+
+from app.categories import DIRECTION_VECTORS
 
 
 @dataclass
@@ -26,7 +27,7 @@ class VideoCanvas(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(640, 360)
+        self.setMinimumSize(600, 360)
         self.setMouseTracking(True)
         self._pixmap: Optional[QPixmap] = None
         self._video_rect = QRect()
@@ -36,10 +37,23 @@ class VideoCanvas(QWidget):
         self._drag_current: Optional[QPoint] = None
         self._next_zone_id = 1
         self._default_direction = "all"
+        self._pending_zone_name = ""
+        self._bg_color = QColor(11, 13, 16)
+        self._placeholder_color = QColor(156, 163, 175)
 
-    def set_drawing_enabled(self, enabled: bool, direction: str = "all"):
+    def set_theme_colors(self, mode: str):
+        if mode == "light":
+            self._bg_color = QColor(229, 231, 235)
+            self._placeholder_color = QColor(75, 85, 99)
+        else:
+            self._bg_color = QColor(11, 13, 16)
+            self._placeholder_color = QColor(156, 163, 175)
+        self.update()
+
+    def set_drawing_enabled(self, enabled: bool, direction: str = "all", zone_name: str = ""):
         self.drawing_enabled = enabled
         self._default_direction = direction
+        self._pending_zone_name = zone_name.strip()
         self.setCursor(Qt.CrossCursor if enabled else Qt.ArrowCursor)
 
     def set_frame(self, rgb_frame):
@@ -92,9 +106,10 @@ class VideoCanvas(QWidget):
                 x1, x2 = min(p1[0], p2[0]), max(p1[0], p2[0])
                 y1, y2 = min(p1[1], p2[1]), max(p1[1], p2[1])
                 if (x2 - x1) > 0.02 and (y2 - y1) > 0.02:
+                    zname = self._pending_zone_name or f"Zona {self._next_zone_id}"
                     zone = CountingZone(
                         id=self._next_zone_id,
-                        name=f"Zona {self._next_zone_id}",
+                        name=zname,
                         x1=x1,
                         y1=y1,
                         x2=x2,
@@ -142,7 +157,7 @@ class VideoCanvas(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor(17, 24, 39))
+        painter.fillRect(self.rect(), self._bg_color)
 
         if self._pixmap and not self._pixmap.isNull():
             self._video_rect = self._compute_video_rect()
@@ -171,7 +186,7 @@ class VideoCanvas(QWidget):
                 painter.setBrush(QColor(56, 189, 248, 40))
                 painter.drawRect(r)
         else:
-            painter.setPen(QColor(156, 163, 175))
+            painter.setPen(self._placeholder_color)
             painter.setFont(QFont("Segoe UI", 12))
             painter.drawText(
                 self.rect(),

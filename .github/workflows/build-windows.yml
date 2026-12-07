@@ -30,7 +30,7 @@ jobs:
 
       - name: Build app with PyInstaller
         run: |
-          pyinstaller --noconfirm --onedir --windowed --name "AITrafficCounter" --collect-all ultralytics --collect-all torchvision --collect-all torch --collect-all lapx --add-data "yolov8n.pt;." main.py
+          pyinstaller --noconfirm --onedir --windowed --name "AITrafficCounter" --collect-all ultralytics --collect-all torchvision --collect-all torch --collect-all lapx --collect-all reportlab --collect-all matplotlib --add-data "yolov8n.pt;." main.py
 
       - name: Build Windows Installer (.exe) with Inno Setup
         shell: pwsh
