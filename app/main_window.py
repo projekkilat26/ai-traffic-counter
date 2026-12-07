@@ -230,6 +230,7 @@ class MainWindow(QMainWindow):
         res_layout = QVBoxLayout(res_group)
 
         self.table_counts = QTableWidget()
+        self.table_counts.setMinimumHeight(270)
         self.table_counts.verticalHeader().setVisible(False)
         self.table_counts.setEditTriggers(QTableWidget.NoEditTriggers)
         res_layout.addWidget(self.table_counts)

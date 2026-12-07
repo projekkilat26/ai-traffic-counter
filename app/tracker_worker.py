@@ -87,11 +87,11 @@ class TrafficWorker(QThread):
         dx = x1 - x0
         dy = y1 - y0
         mag = math.hypot(dx, dy)
-        if mag < 0.005:
+        if mag < 0.0015:
             return False
         tx, ty = DIRECTION_VECTORS[direction]
         cos_sim = (dx * tx + dy * ty) / mag
-        return cos_sim >= 0.70
+        return cos_sim >= 0.45
 
     def run(self):
         t_start = time.monotonic()
@@ -195,7 +195,10 @@ class TrafficWorker(QThread):
                         rgb_col = CATEGORY_COLORS.get(category, (200, 200, 200))
                         bgr_col = (rgb_col[2], rgb_col[1], rgb_col[0])
                         cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), bgr_col, 2)
-                        label = f"{category} #{track_id}" if track_id != -1 else category
+                        cv2.circle(frame, (int((x1 + x2) / 2.0), int((y1 + y2) / 2.0)), 4, (0, 255, 0), -1)
+                        is_counted = track_id != -1 and any(track_id in self.counted_ids[z.id] for z in self.zones)
+                        suffix = " [OK]" if is_counted else ""
+                        label = f"{category} #{track_id}{suffix}" if track_id != -1 else category
                         cv2.putText(
                             frame,
                             label,
